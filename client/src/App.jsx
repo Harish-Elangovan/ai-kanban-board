@@ -6,6 +6,7 @@ import { AppShell } from "./layout/AppShell";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
+import BoardPage from "./pages/BoardPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/boards/:boardId" element={<BoardPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>
