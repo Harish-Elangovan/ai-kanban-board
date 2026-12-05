@@ -2,8 +2,11 @@ import express from "express";
 import cors from "cors";
 import { config } from "./config.js";
 import { errorHandler, notFoundRoute } from "./middleware/errors.js";
+import { requireAuth } from "./middleware/auth.js";
 import { authRouter } from "./routes/auth.js";
 import { boardsRouter } from "./routes/boards.js";
+import { boardTasksRouter, myTasksRouter } from "./routes/tasks.js";
+import { dashboardRouter, usersRouter } from "./routes/users.js";
 
 export function createApp() {
   const app = express();
@@ -16,7 +19,10 @@ export function createApp() {
   });
 
   app.use("/api/auth", authRouter);
-  app.use("/api/boards", boardsRouter);
+  app.use("/api/boards", requireAuth, boardsRouter, boardTasksRouter);
+  app.use("/api/tasks", myTasksRouter);
+  app.use("/api/users", usersRouter);
+  app.use("/api/dashboard", dashboardRouter);
 
   app.use(notFoundRoute);
   app.use(errorHandler);

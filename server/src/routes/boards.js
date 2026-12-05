@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireAuth } from "../middleware/auth.js";
 import { loadBoardAccess, requireManager, requireRole } from "../middleware/boardAccess.js";
 import { uuid } from "../lib/validation.js";
 import { notFound } from "../lib/errors.js";
@@ -26,7 +25,6 @@ const parseId = (value, what) => {
 };
 
 export const boardsRouter = Router();
-boardsRouter.use(requireAuth);
 boardsRouter.param("boardId", loadBoardAccess);
 
 boardsRouter.get("/", async (req, res) => {
