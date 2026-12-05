@@ -1,8 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { cn } from "../lib/utils";
 
-export const PRIORITIES = ["low", "medium", "high", "urgent"];
-
 const priorityStyles = {
   low: "bg-slate-100 text-slate-600",
   medium: "bg-sky-50 text-sky-700",
