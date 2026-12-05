@@ -57,10 +57,24 @@ function AddColumn({ onAdd }) {
   );
 }
 
+function LiveViewers({ viewers, meId }) {
+  const others = viewers.filter((v) => v.id !== meId);
+  if (!others.length) return null;
+  const names = others.map((v) => v.name).join(", ");
+  return (
+    <div className="flex items-center gap-2 rounded-full bg-emerald-50 py-1 pl-2 pr-1 text-xs font-medium text-emerald-700" title={`Also viewing: ${names}`}>
+      <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
+      <span className="sr-only">Also viewing: {names}</span>
+      <span aria-hidden>Live</span>
+      <AvatarStack users={others} max={3} />
+    </div>
+  );
+}
+
 export default function BoardPage() {
   const { boardId } = useParams();
   const { user } = useAuth();
-  const { board, columns, tasks, members, loading, error, actions } = useBoardData(boardId);
+  const { board, columns, tasks, members, viewers, loading, error, actions } = useBoardData(boardId);
   const membersById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const [openTaskId, setOpenTaskId] = useState(null);
   const [panel, setPanel] = useState(null);
@@ -89,6 +103,7 @@ export default function BoardPage() {
           <h1 className="truncate text-lg font-semibold text-slate-900">{board.name}</h1>
           {board.description && <p className="truncate text-sm text-slate-500">{board.description}</p>}
         </div>
+        <LiveViewers viewers={viewers} meId={user.id} />
         <AvatarStack users={members} max={5} size="sm" />
         <Button size="sm" onClick={() => setPanel("ai")} disabled={!columns.length}>
           <Sparkles className="size-4" /> AI tasks

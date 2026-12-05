@@ -1,4 +1,4 @@
-// Pure helpers for Kanban ordering, shared by the optimistic UI and the mock API.
+// Pure helpers for Kanban ordering used by the optimistic drag-and-drop UI.
 
 export const byPosition = (a, b) => a.position - b.position;
 

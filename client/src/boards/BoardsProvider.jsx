@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api } from "../api";
+import { api, tokenStore } from "../api";
+import { getSocket } from "../api/socket";
 import { BoardsContext } from "./useBoards";
 import { NewBoardDialog } from "./NewBoardDialog";
 
@@ -21,6 +22,13 @@ export function BoardsProvider({ children }) {
 
   useEffect(() => {
     refresh();
+  }, [refresh]);
+
+  // Someone added us to (or removed us from) a board.
+  useEffect(() => {
+    const socket = getSocket(tokenStore.get());
+    socket?.on("boards:changed", refresh);
+    return () => socket?.off("boards:changed", refresh);
   }, [refresh]);
 
   const value = useMemo(

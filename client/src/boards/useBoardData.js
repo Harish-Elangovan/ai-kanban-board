@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { api } from "../api";
 import { moveTask } from "../lib/ordering";
+import { useBoardRealtime } from "./useBoardRealtime";
 
 // Loads a board and exposes mutations that update local state optimistically
 // where it matters (drag-and-drop) and from the server response otherwise.
@@ -26,6 +27,16 @@ export function useBoardData(boardId) {
     setLoading(true);
     reload();
   }, [reload]);
+
+  const viewers = useBoardRealtime(boardId, (event) => {
+    if (event.deleted) {
+      toast(`${event.by?.name ?? "Someone"} deleted this board`);
+      setState((s) => ({ ...s, board: null }));
+      setError("This board was deleted.");
+      return;
+    }
+    reload();
+  });
 
   const patch = (fn) => setState((s) => ({ ...s, ...fn(s) }));
   const fail = (err) => {
@@ -79,5 +90,5 @@ export function useBoardData(boardId) {
     reload,
   };
 
-  return { ...state, loading, error, actions };
+  return { ...state, loading, error, actions, viewers };
 }
