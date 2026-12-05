@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, History, Plus, Settings2, UserPlus } from "lucide-react";
+import { ArrowLeft, FileText, History, Plus, Settings2, Sparkles, UserPlus } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../auth/useAuth";
 import { useBoardData } from "../boards/useBoardData";
@@ -9,6 +9,8 @@ import { TaskDialog } from "../boards/TaskDialog";
 import { MembersDialog } from "../boards/MembersDialog";
 import { ActivityPanel } from "../boards/ActivityPanel";
 import { BoardSettingsDialog } from "../boards/BoardSettingsDialog";
+import { AiBreakdown, AiGenerateDialog } from "../ai/AiGenerate";
+import { AiSummaryDialog } from "../ai/AiSummaryDialog";
 import { AvatarStack } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { EmptyState, PageLoader } from "../ui/Feedback";
@@ -88,6 +90,12 @@ export default function BoardPage() {
           {board.description && <p className="truncate text-sm text-slate-500">{board.description}</p>}
         </div>
         <AvatarStack users={members} max={5} size="sm" />
+        <Button size="sm" onClick={() => setPanel("ai")} disabled={!columns.length}>
+          <Sparkles className="size-4" /> AI tasks
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setPanel("summary")}>
+          <FileText className="size-4" /> Summary
+        </Button>
         <Button variant="secondary" size="sm" onClick={() => setPanel("members")}>
           <UserPlus className="size-4" /> Share
         </Button>
@@ -110,7 +118,15 @@ export default function BoardPage() {
       </div>
 
       {openTask && (
-        <TaskDialog key={openTask.id} task={openTask} columns={columns} members={members} actions={actions} onClose={() => setOpenTaskId(null)} />
+        <TaskDialog
+          key={openTask.id}
+          task={openTask}
+          columns={columns}
+          members={members}
+          actions={actions}
+          onClose={() => setOpenTaskId(null)}
+          extra={<AiBreakdown boardId={board.id} task={openTask} onAdd={actions.addTasks} />}
+        />
       )}
       <MembersDialog
         open={panel === "members"}
@@ -120,6 +136,8 @@ export default function BoardPage() {
         currentUserId={user.id}
         onChanged={actions.reload}
       />
+      {panel === "ai" && <AiGenerateDialog onClose={() => setPanel(null)} boardId={board.id} columns={columns} onAdd={actions.addTasks} />}
+      {panel === "summary" && <AiSummaryDialog boardId={board.id} onClose={() => setPanel(null)} />}
       {panel === "settings" && <BoardSettingsDialog open onClose={() => setPanel(null)} board={board} onSave={actions.updateBoard} />}
     </div>
   );
