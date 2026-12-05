@@ -1,5 +1,8 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import { z } from "zod";
+
+// Tests configure their own environment; never let them pick up the developer's .env.
+if (!process.env.NODE_TEST_CONTEXT) dotenv.config({ quiet: true });
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
