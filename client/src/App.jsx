@@ -7,6 +7,10 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
 import BoardPage from "./pages/BoardPage";
+import MyTasksPage from "./pages/MyTasksPage";
+import CalendarPage from "./pages/CalendarPage";
+import TeamPage from "./pages/TeamPage";
+import SettingsPage from "./pages/SettingsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
@@ -22,6 +26,10 @@ export default function App() {
           <Route element={<AppShell />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/boards/:boardId" element={<BoardPage />} />
+            <Route path="/my-tasks" element={<MyTasksPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/team" element={<TeamPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>
