@@ -8,11 +8,12 @@ import { boardsRouter } from "./routes/boards.js";
 import { boardTasksRouter, myTasksRouter } from "./routes/tasks.js";
 import { dashboardRouter, usersRouter } from "./routes/users.js";
 import { aiRouter } from "./routes/ai.js";
+import { broadcastBoardChanges } from "./realtime.js";
 
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
-  app.use(cors({ origin: config.corsOrigins }));
+  app.use(cors({ origin: config.corsOrigins, exposedHeaders: ["Retry-After"] }));
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/api/health", (req, res) => {
@@ -20,7 +21,7 @@ export function createApp() {
   });
 
   app.use("/api/auth", authRouter);
-  app.use("/api/boards", requireAuth, boardsRouter, boardTasksRouter, aiRouter);
+  app.use("/api/boards", requireAuth, broadcastBoardChanges, boardsRouter, boardTasksRouter, aiRouter);
   app.use("/api/tasks", myTasksRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/dashboard", dashboardRouter);
