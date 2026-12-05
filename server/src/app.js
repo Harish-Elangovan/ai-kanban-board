@@ -7,6 +7,7 @@ import { authRouter } from "./routes/auth.js";
 import { boardsRouter } from "./routes/boards.js";
 import { boardTasksRouter, myTasksRouter } from "./routes/tasks.js";
 import { dashboardRouter, usersRouter } from "./routes/users.js";
+import { aiRouter } from "./routes/ai.js";
 
 export function createApp() {
   const app = express();
@@ -19,7 +20,7 @@ export function createApp() {
   });
 
   app.use("/api/auth", authRouter);
-  app.use("/api/boards", requireAuth, boardsRouter, boardTasksRouter);
+  app.use("/api/boards", requireAuth, boardsRouter, boardTasksRouter, aiRouter);
   app.use("/api/tasks", myTasksRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/dashboard", dashboardRouter);

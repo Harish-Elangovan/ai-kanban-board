@@ -1,0 +1,138 @@
+import { GoogleGenAI, Type } from "@google/genai";
+import { config } from "../config.js";
+import { HttpError } from "../lib/errors.js";
+
+// A provider turns a prompt into text or schema-constrained JSON.
+// Tests swap in a fake with setAiProvider().
+
+function geminiProvider(apiKey, model) {
+  const client = new GoogleGenAI({ apiKey });
+  const run = async (prompt, extra = {}) => {
+    const res = await client.models.generateContent({
+      model,
+      contents: prompt,
+      config: { systemInstruction: SYSTEM, temperature: 0.6, ...extra },
+    });
+    return res.text ?? "";
+  };
+  return {
+    text: (prompt) => run(prompt),
+    json: async (prompt, schema) => JSON.parse(await run(prompt, { responseMimeType: "application/json", responseSchema: schema })),
+  };
+}
+
+const SYSTEM =
+  "You are a pragmatic agile project assistant inside a Kanban app. Be concise and concrete. " +
+  "Task titles are short imperative phrases (max 80 characters). Never invent team members.";
+
+let provider;
+
+export function setAiProvider(next) {
+  provider = next;
+}
+
+function getProvider() {
+  if (provider) return provider;
+  if (!config.GEMINI_API_KEY) {
+    throw new HttpError(503, "AI features are disabled. Set GEMINI_API_KEY on the server to enable them.");
+  }
+  provider = geminiProvider(config.GEMINI_API_KEY, config.GEMINI_MODEL);
+  return provider;
+}
+
+async function call(fn) {
+  const p = getProvider();
+  try {
+    return await fn(p);
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
+    console.error("AI provider error:", err.message);
+    throw new HttpError(502, "The AI service couldn't complete the request. Please try again.");
+  }
+}
+
+export const TASK_LIST_SCHEMA = {
+  type: Type.ARRAY,
+  items: {
+    type: Type.OBJECT,
+    properties: {
+      title: { type: Type.STRING },
+      description: { type: Type.STRING },
+      priority: { type: Type.STRING, enum: ["low", "medium", "high", "urgent"] },
+    },
+    required: ["title", "description", "priority"],
+    propertyOrdering: ["title", "description", "priority"],
+  },
+};
+
+const PRIORITIES = new Set(["low", "medium", "high", "urgent"]);
+
+// Normalises model output into safe {title, description, priority} items.
+export function cleanSuggestions(raw, limit) {
+  if (!Array.isArray(raw)) throw new Error("Expected an array");
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    const title = String(item?.title ?? "").trim().slice(0, 200);
+    if (!title || seen.has(title.toLowerCase())) continue;
+    seen.add(title.toLowerCase());
+    out.push({
+      title,
+      description: String(item.description ?? "").trim().slice(0, 1000),
+      priority: PRIORITIES.has(item.priority) ? item.priority : "medium",
+    });
+    if (out.length === limit) break;
+  }
+  if (!out.length) throw new Error("No usable suggestions");
+  return out;
+}
+
+const bullet = (items) => items.map((s) => `- ${s}`).join("\n") || "- (none)";
+
+export function generateTasks({ board, existing }, { goal, count }) {
+  const prompt = `Board: "${board.name}"${board.description ? ` — ${board.description}` : ""}
+Existing tasks (do not duplicate):
+${bullet(existing.slice(0, 50))}
+
+Goal: ${goal}
+
+Propose exactly ${count} actionable tasks that move the board toward this goal, ordered by when they should happen. Each needs a one-sentence description and a priority.`;
+  return call(async (p) => cleanSuggestions(await p.json(prompt, TASK_LIST_SCHEMA), count));
+}
+
+export function breakdownTask({ board, task }) {
+  const prompt = `Board: "${board.name}"
+Task: ${task.title}
+Details: ${task.description || "(none)"}
+Priority: ${task.priority}
+
+Break this task into 3 to 6 smaller subtasks that together complete it. Each subtask needs a one-sentence description and a priority.`;
+  return call(async (p) => cleanSuggestions(await p.json(prompt, TASK_LIST_SCHEMA), 6));
+}
+
+export function summarizeBoard({ board, columns, tasks, members, today }) {
+  const memberName = new Map(members.map((m) => [m.id, m.name]));
+  const lastColumn = columns.at(-1)?.id;
+  const lines = columns.map((c) => {
+    const items = tasks
+      .filter((t) => t.column_id === c.id)
+      .map((t) => {
+        const bits = [t.priority];
+        if (t.assignee_id) bits.push(`@${memberName.get(t.assignee_id) ?? "someone"}`);
+        if (t.due_date) bits.push(`due ${t.due_date}${t.column_id !== lastColumn && t.due_date < today ? " (OVERDUE)" : ""}`);
+        return `  - ${t.title} [${bits.join(", ")}]`;
+      });
+    return `${c.name} (${items.length}):\n${items.join("\n") || "  - (empty)"}`;
+  });
+  const prompt = `Today is ${today}. Summarise the status of the Kanban board "${board.name}" for a stand-up.
+The last column ("${columns.at(-1)?.name ?? "Done"}") means done.
+
+${lines.join("\n")}
+
+Respond in Markdown with these sections: "## Overview" (2-3 sentences), "## Progress", "## Risks & blockers" (overdue, unassigned urgent work, bottlenecks), "## Suggested next steps" (3 bullets). Use "-" bullets and **bold** only; no tables.`;
+  return call(async (p) => {
+    const text = (await p.text(prompt)).trim();
+    if (!text) throw new Error("Empty summary");
+    return text;
+  });
+}
