@@ -1,9 +1,14 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, History, Plus, Settings2, UserPlus } from "lucide-react";
 import toast from "react-hot-toast";
+import { useAuth } from "../auth/useAuth";
 import { useBoardData } from "../boards/useBoardData";
 import { KanbanView } from "../boards/KanbanView";
+import { TaskDialog } from "../boards/TaskDialog";
+import { MembersDialog } from "../boards/MembersDialog";
+import { ActivityPanel } from "../boards/ActivityPanel";
+import { BoardSettingsDialog } from "../boards/BoardSettingsDialog";
 import { AvatarStack } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { EmptyState, PageLoader } from "../ui/Feedback";
@@ -52,8 +57,12 @@ function AddColumn({ onAdd }) {
 
 export default function BoardPage() {
   const { boardId } = useParams();
+  const { user } = useAuth();
   const { board, columns, tasks, members, loading, error, actions } = useBoardData(boardId);
   const membersById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
+  const [openTaskId, setOpenTaskId] = useState(null);
+  const [panel, setPanel] = useState(null);
+  const openTask = tasks.find((t) => t.id === openTaskId);
 
   if (loading) return <PageLoader />;
   if (error || !board)
@@ -79,12 +88,39 @@ export default function BoardPage() {
           {board.description && <p className="truncate text-sm text-slate-500">{board.description}</p>}
         </div>
         <AvatarStack users={members} max={5} size="sm" />
+        <Button variant="secondary" size="sm" onClick={() => setPanel("members")}>
+          <UserPlus className="size-4" /> Share
+        </Button>
+        <Button variant={panel === "activity" ? "primary" : "secondary"} size="sm" onClick={() => setPanel(panel === "activity" ? null : "activity")}>
+          <History className="size-4" /> Activity
+        </Button>
+        {manager && (
+          <Button variant="ghost" size="icon" aria-label="Board settings" onClick={() => setPanel("settings")}>
+            <Settings2 className="size-4" />
+          </Button>
+        )}
       </header>
 
-      <div className="flex min-h-0 flex-1 items-start gap-4 overflow-x-auto p-6">
-        <KanbanView columns={columns} tasks={tasks} membersById={membersById} canManage={manager} actions={actions} />
-        {manager && <AddColumn onAdd={actions.addColumn} />}
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 items-start gap-4 overflow-x-auto p-6">
+          <KanbanView columns={columns} tasks={tasks} membersById={membersById} canManage={manager} actions={actions} onOpenTask={(t) => setOpenTaskId(t.id)} />
+          {manager && <AddColumn onAdd={actions.addColumn} />}
+        </div>
+        {panel === "activity" && <ActivityPanel boardId={board.id} version={tasks} onClose={() => setPanel(null)} />}
       </div>
+
+      {openTask && (
+        <TaskDialog key={openTask.id} task={openTask} columns={columns} members={members} actions={actions} onClose={() => setOpenTaskId(null)} />
+      )}
+      <MembersDialog
+        open={panel === "members"}
+        onClose={() => setPanel(null)}
+        board={board}
+        members={members}
+        currentUserId={user.id}
+        onChanged={actions.reload}
+      />
+      {panel === "settings" && <BoardSettingsDialog open onClose={() => setPanel(null)} board={board} onSave={actions.updateBoard} />}
     </div>
   );
 }
