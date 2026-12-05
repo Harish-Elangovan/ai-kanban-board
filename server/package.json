@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "db:local": "node scripts/local-db.js",
     "db:migrate": "node src/db/migrate.js",
+    "db:seed": "node scripts/seed.js",
     "test": "node --test --test-concurrency=1"
   },
   "dependencies": {
