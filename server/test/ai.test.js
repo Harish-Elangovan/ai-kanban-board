@@ -92,6 +92,23 @@ test("provider failures and bad output become a 502", async () => {
   await owner.as.post(`/api/boards/${board.id}/ai/generate`, { goal: "Launch referrals" }).expect(502);
 });
 
+test("non-retryable provider errors become a specific 503", async () => {
+  const fail = (status, message) => fakeProvider({ text: () => { throw Object.assign(new Error(message), { status }); } });
+  const cases = [
+    [400, "API key not valid. Please pass a valid API key.", /API key was rejected/],
+    [403, "Requests from this client are blocked.", /API key was rejected or is restricted/],
+    [404, "models/x is not found", /model was not found/],
+    [429, "Resource exhausted", /quota/],
+    [400, "User location is not supported for the API use.", /region/],
+  ];
+  for (const [status, message, expected] of cases) {
+    ai.setAiProvider(fail(status, message));
+    const res = await owner.as.post(`/api/boards/${board.id}/ai/summary`, {}).expect(503);
+    assert.match(res.body.error, expected);
+    assert.doesNotMatch(res.body.error, new RegExp(message.slice(0, 15)));
+  }
+});
+
 test("AI endpoints are rate limited per user", async () => {
   ai.setAiProvider(fakeProvider({ text: () => "ok" }));
   const statuses = [];

@@ -40,14 +40,33 @@ function getProvider() {
   return provider;
 }
 
+// Maps provider failures that retrying won't fix to clear, non-sensitive errors.
+export function providerError(err) {
+  const status = Number(err?.status) || 0;
+  const msg = String(err?.message ?? "");
+  if (/location is not supported/i.test(msg)) {
+    return new HttpError(503, "AI is unavailable: Gemini does not serve requests from this server's region.");
+  }
+  if (status === 401 || status === 403 || /api[ _]?key/i.test(msg)) {
+    return new HttpError(503, "AI is unavailable: the server's Gemini API key was rejected or is restricted.");
+  }
+  if (status === 404) {
+    return new HttpError(503, "AI is unavailable: the configured Gemini model was not found.");
+  }
+  if (status === 429) {
+    return new HttpError(503, "AI is temporarily unavailable: the Gemini quota has been reached. Try again later.");
+  }
+  return new HttpError(502, "The AI service couldn't complete the request. Please try again.");
+}
+
 async function call(fn) {
   const p = getProvider();
   try {
     return await fn(p);
   } catch (err) {
     if (err instanceof HttpError) throw err;
-    console.error("AI provider error:", err.message);
-    throw new HttpError(502, "The AI service couldn't complete the request. Please try again.");
+    console.error("AI provider error:", err?.status ?? "", err?.message);
+    throw providerError(err);
   }
 }
 
