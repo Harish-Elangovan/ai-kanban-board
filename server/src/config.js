@@ -13,6 +13,21 @@ const schema = z.object({
   CLIENT_URL: z.string().default("http://localhost:5173"),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default("gemini-3.5-flash"),
+}).superRefine((cfg, ctx) => {
+  if (cfg.NODE_ENV !== "production") return;
+  let host;
+  try {
+    host = new URL(cfg.DATABASE_URL).hostname;
+  } catch {
+    return;
+  }
+  if (["localhost", "127.0.0.1", "[::1]"].includes(host)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["DATABASE_URL"],
+      message: "points at localhost in production; set it to your hosted database (e.g. the Neon pooled connection string)",
+    });
+  }
 });
 
 export function loadConfig(env = process.env) {

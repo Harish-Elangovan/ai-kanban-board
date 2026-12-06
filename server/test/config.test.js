@@ -14,6 +14,13 @@ test("loadConfig applies defaults and splits CORS origins", () => {
   assert.equal(cfg.GEMINI_API_KEY, undefined);
 });
 
+test("loadConfig rejects a localhost DATABASE_URL only in production", () => {
+  const local = { ...base, DATABASE_URL: "postgres://postgres:postgres@localhost:5433/taskflow" };
+  assert.throws(() => loadConfig({ ...local, NODE_ENV: "production" }), /DATABASE_URL: points at localhost/);
+  assert.equal(loadConfig(local).NODE_ENV, "development");
+  assert.equal(loadConfig({ ...base, DATABASE_URL: "postgres://u:p@ep-x-pooler.neon.tech/db", NODE_ENV: "production" }).NODE_ENV, "production");
+});
+
 test("loadConfig reports every missing variable", () => {
   assert.throws(() => loadConfig({}), /DATABASE_URL[\s\S]*JWT_SECRET/);
 });
