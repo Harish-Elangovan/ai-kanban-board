@@ -56,7 +56,10 @@ export function providerError(err) {
   if (status === 429) {
     return new HttpError(503, "AI is temporarily unavailable: the Gemini quota has been reached. Try again later.");
   }
-  return new HttpError(502, "The AI service couldn't complete the request. Please try again.");
+  // Only a status number or a Node error code (e.g. ETIMEDOUT) is exposed, never provider text.
+  const code = status || (/^[A-Z_]+$/.test(err?.cause?.code ?? "") ? err.cause.code : "");
+  const suffix = code ? ` (provider: ${code})` : "";
+  return new HttpError(502, `The AI service couldn't complete the request. Please try again.${suffix}`);
 }
 
 async function call(fn) {

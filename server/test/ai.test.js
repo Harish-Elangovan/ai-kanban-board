@@ -109,6 +109,17 @@ test("non-retryable provider errors become a specific 503", async () => {
   }
 });
 
+test("other provider failures expose only a status or network code", async () => {
+  const fail = (err) => fakeProvider({ text: () => { throw err; } });
+  ai.setAiProvider(fail(Object.assign(new Error("internal detail"), { status: 503 })));
+  let res = await owner.as.post(`/api/boards/${board.id}/ai/summary`, {}).expect(502);
+  assert.match(res.body.error, /\(provider: 503\)$/);
+  assert.doesNotMatch(res.body.error, /internal detail/);
+  ai.setAiProvider(fail(new TypeError("fetch failed", { cause: { code: "ETIMEDOUT" } })));
+  res = await owner.as.post(`/api/boards/${board.id}/ai/summary`, {}).expect(502);
+  assert.match(res.body.error, /\(provider: ETIMEDOUT\)$/);
+});
+
 test("AI endpoints are rate limited per user", async () => {
   ai.setAiProvider(fakeProvider({ text: () => "ok" }));
   const statuses = [];
