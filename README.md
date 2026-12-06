@@ -2,6 +2,8 @@
 
 A full-stack, real-time Kanban board with AI assistance.
 
+**Live demo:** <https://ai-kanban-board-nu.vercel.app> (API: <https://taskflow-api-1d3f.onrender.com/api/health>). The free Render plan sleeps when idle, so the first request can take about a minute.
+
 - **Boards, columns and tasks** with drag-and-drop ordering, priorities, due dates and assignees
 - **Sharing** with owner / admin / member roles, and an activity log for every board
 - **Real-time collaboration**: changes appear for everyone on the board instantly, with live presence
