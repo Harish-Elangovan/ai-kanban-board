@@ -13,6 +13,8 @@ const schema = z.object({
   CLIENT_URL: z.string().default("http://localhost:5173"),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default("gemini-3.5-flash"),
+  // Used when the primary model is overloaded or out of quota; set to "" to disable.
+  GEMINI_FALLBACK_MODEL: z.string().default("gemini-3.1-flash-lite"),
 }).superRefine((cfg, ctx) => {
   if (cfg.NODE_ENV !== "production") return;
   let host;

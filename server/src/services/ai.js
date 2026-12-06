@@ -5,16 +5,40 @@ import { HttpError } from "../lib/errors.js";
 // A provider turns a prompt into text or schema-constrained JSON.
 // Tests swap in a fake with setAiProvider().
 
-function geminiProvider(apiKey, model) {
+// Overload (5xx) and quota (429) errors are model-specific, so another model may still answer.
+const isTransient = (err) => err?.status === 429 || err?.status >= 500;
+
+// Tries each model in order, moving on only for transient failures.
+export async function withFallback(models, attempt) {
+  let lastErr;
+  for (const [i, model] of models.entries()) {
+    try {
+      return await attempt(model);
+    } catch (err) {
+      lastErr = err;
+      if (!isTransient(err) || i === models.length - 1) break;
+      console.warn(`AI model ${model} unavailable (${err.status}); falling back to ${models[i + 1]}`);
+    }
+  }
+  throw lastErr;
+}
+
+function geminiProvider(apiKey, models) {
   const client = new GoogleGenAI({ apiKey });
-  const run = async (prompt, extra = {}) => {
+  const once = async (model, prompt, extra) => {
     const res = await client.models.generateContent({
       model,
       contents: prompt,
       config: { systemInstruction: SYSTEM, temperature: 0.6, ...extra },
     });
-    return res.text ?? "";
+    const text = res.text ?? "";
+    if (!text.trim()) {
+      const reason = res.promptFeedback?.blockReason ?? res.candidates?.[0]?.finishReason;
+      throw Object.assign(new Error("Empty model response"), { code: reason ? `EMPTY_${reason}` : "EMPTY_RESPONSE" });
+    }
+    return text;
   };
+  const run = (prompt, extra = {}) => withFallback(models, (model) => once(model, prompt, extra));
   return {
     text: (prompt) => run(prompt),
     json: async (prompt, schema) => JSON.parse(await run(prompt, { responseMimeType: "application/json", responseSchema: schema })),
@@ -36,7 +60,8 @@ function getProvider() {
   if (!config.GEMINI_API_KEY) {
     throw new HttpError(503, "AI features are disabled. Set GEMINI_API_KEY on the server to enable them.");
   }
-  provider = geminiProvider(config.GEMINI_API_KEY, config.GEMINI_MODEL);
+  const models = [...new Set([config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL].filter(Boolean))];
+  provider = geminiProvider(config.GEMINI_API_KEY, models);
   return provider;
 }
 
@@ -56,8 +81,13 @@ export function providerError(err) {
   if (status === 429) {
     return new HttpError(503, "AI is temporarily unavailable: the Gemini quota has been reached. Try again later.");
   }
-  // Only a status number or a Node error code (e.g. ETIMEDOUT) is exposed, never provider text.
-  const code = status || (/^[A-Z_]+$/.test(err?.cause?.code ?? "") ? err.cause.code : "");
+  // Only a status, an error code (e.g. ETIMEDOUT) or an error class name is exposed, never provider text.
+  const safe = (v, re) => (re.test(String(v ?? "")) ? String(v) : "");
+  const code =
+    status ||
+    safe(err?.code, /^[A-Z][A-Z0-9_]*$/) ||
+    safe(err?.cause?.code, /^[A-Z][A-Z0-9_]*$/) ||
+    safe(err?.name, /^[A-Za-z]+$/);
   const suffix = code ? ` (provider: ${code})` : "";
   return new HttpError(502, `The AI service couldn't complete the request. Please try again.${suffix}`);
 }

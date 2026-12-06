@@ -36,6 +36,7 @@ Set `DATABASE_URL` and `JWT_SECRET`. You can generate a secret with
 | `CLIENT_URL` | no | comma-separated allowed browser origins (default `http://localhost:5173`) |
 | `GEMINI_API_KEY` | no | enables AI features; get one at <https://aistudio.google.com/apikey>. Without it the AI endpoints return 503 |
 | `GEMINI_MODEL` | no | default `gemini-3.5-flash` |
+| `GEMINI_FALLBACK_MODEL` | no | used when the primary model is overloaded or out of quota; default `gemini-3.1-flash-lite`, empty disables |
 
 ### Start the full stack
 

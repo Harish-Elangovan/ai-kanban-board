@@ -118,6 +118,31 @@ test("other provider failures expose only a status or network code", async () =>
   ai.setAiProvider(fail(new TypeError("fetch failed", { cause: { code: "ETIMEDOUT" } })));
   res = await owner.as.post(`/api/boards/${board.id}/ai/summary`, {}).expect(502);
   assert.match(res.body.error, /\(provider: ETIMEDOUT\)$/);
+  ai.setAiProvider(fail(Object.assign(new Error("Empty model response"), { code: "EMPTY_SAFETY" })));
+  res = await owner.as.post(`/api/boards/${board.id}/ai/summary`, {}).expect(502);
+  assert.match(res.body.error, /\(provider: EMPTY_SAFETY\)$/);
+  ai.setAiProvider(fail(new SyntaxError("Unexpected token < in JSON")));
+  res = await owner.as.post(`/api/boards/${board.id}/ai/summary`, {}).expect(502);
+  assert.match(res.body.error, /\(provider: SyntaxError\)$/);
+});
+
+test("withFallback moves to the next model only on overload or quota errors", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const fail = (status) => Object.assign(new Error("x"), { status });
+  const tried = [];
+  const result = await ai.withFallback(["a", "b"], async (m) => {
+    tried.push(m);
+    if (m === "a") throw fail(503);
+    return `from ${m}`;
+  });
+  assert.equal(result, "from b");
+  assert.deepEqual(tried, ["a", "b"]);
+
+  tried.length = 0;
+  await assert.rejects(ai.withFallback(["a", "b"], async (m) => { tried.push(m); throw fail(400); }), { status: 400 });
+  assert.deepEqual(tried, ["a"]);
+
+  await assert.rejects(ai.withFallback(["a", "b"], async (m) => { throw fail(m === "a" ? 429 : 500); }), { status: 500 });
 });
 
 test("AI endpoints are rate limited per user", async () => {

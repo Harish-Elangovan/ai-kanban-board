@@ -17,7 +17,9 @@ export function createApp() {
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/api/health", (req, res) => {
-    res.json({ status: "ok", time: new Date().toISOString() });
+    // RENDER_GIT_COMMIT is set by Render; it shows which build is serving traffic.
+    const version = process.env.RENDER_GIT_COMMIT?.slice(0, 7);
+    res.json({ status: "ok", time: new Date().toISOString(), ...(version && { version }) });
   });
 
   app.use("/api/auth", authRouter);
