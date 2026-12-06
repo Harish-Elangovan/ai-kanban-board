@@ -35,7 +35,7 @@ Set `DATABASE_URL` and `JWT_SECRET`. You can generate a secret with
 | `JWT_SECRET` | yes | long random string (16+ characters) |
 | `CLIENT_URL` | no | comma-separated allowed browser origins (default `http://localhost:5173`) |
 | `GEMINI_API_KEY` | no | enables AI features; get one at <https://aistudio.google.com/apikey>. Without it the AI endpoints return 503 |
-| `GEMINI_MODEL` | no | default `gemini-2.5-flash` |
+| `GEMINI_MODEL` | no | default `gemini-3.5-flash` |
 
 ### Start the full stack
 
