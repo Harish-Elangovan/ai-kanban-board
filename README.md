@@ -17,25 +17,17 @@ A full-stack, real-time Kanban board with AI assistance.
 
 Requires Node.js 20+.
 
-### 1. Database
+### One-time setup
 
-Use any PostgreSQL 14+ database (for example a free [Neon](https://neon.tech) project), **or** run a
-throwaway local one with no install needed:
+From the repository root, install the client and server dependencies:
 
-```bash
-cd server
-npm install
-npm run db:local     # embedded Postgres on localhost:5433, keep this running
+```sh
+npm run setup
 ```
 
-### 2. API server
-
-```bash
-cd server
-cp .env.example .env # then fill in DATABASE_URL and JWT_SECRET
-npm run db:seed      # optional: demo users and boards
-npm run dev          # http://localhost:5000 (migrations run automatically)
-```
+If you don't already have `server/.env`, copy `server/.env.example` to `server/.env`.
+Set `DATABASE_URL` and `JWT_SECRET`. You can generate a secret with
+`node -p "require('node:crypto').randomBytes(32).toString('hex')"`.
 
 | Variable | Required | Notes |
 | --- | --- | --- |
@@ -45,25 +37,37 @@ npm run dev          # http://localhost:5000 (migrations run automatically)
 | `GEMINI_API_KEY` | no | enables AI features; get one at <https://aistudio.google.com/apikey>. Without it the AI endpoints return 503 |
 | `GEMINI_MODEL` | no | default `gemini-2.5-flash` |
 
-### 3. Client
+### Start the full stack
 
-```bash
-cd client
-npm install
-npm run dev          # http://localhost:5173
+From the repository root:
+
+```sh
+npm run dev
 ```
 
-In development Vite proxies `/api` and `/socket.io` to `http://localhost:5000`, so no client
-configuration is needed. For a separately hosted API set `VITE_API_URL` and `VITE_SOCKET_URL`
-(see `client/.env.example`).
+Open <http://localhost:5173>. The command starts embedded PostgreSQL for the default local
+`taskflow` database on port 5433, verifies the configured connection, and starts the API and
+Vite. If `DATABASE_URL` points elsewhere, that database must already be running.
+The API applies migrations on startup. Vite proxies `/api` and `/socket.io` to the
+configured API port (5000 by default). Press `Ctrl+C` to stop the stack.
+
+Register a new account, or load demo data from a second terminal at the repository root
+while the stack is running:
+
+```sh
+npm --prefix server run db:seed
+```
 
 After seeding, sign in as `demo@taskflow.dev`, `priya@taskflow.dev` or `sam@taskflow.dev`
-(password `demo1234`). Open the same board as two users in two browsers to see live updates.
+(password `demo1234`). Re-running the seed replaces existing demo accounts and their data.
+For a separately hosted API, see `client/.env.example` for the frontend configuration.
 
 ## Scripts
 
 | Where | Command | Purpose |
 | --- | --- | --- |
+| root | `npm run setup` | Install client and server dependencies |
+| root | `npm run dev` | Start the full development stack |
 | client | `npm run dev` / `build` | Dev server / production build |
 | client | `npm test` | Unit tests (Vitest) |
 | server | `npm run dev` / `start` | API with file watching / production start |

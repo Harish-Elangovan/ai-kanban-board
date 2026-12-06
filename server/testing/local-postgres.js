@@ -25,3 +25,14 @@ export async function startLocalPostgres({ name = "dev", port = 5433, persistent
     stop: () => pg.stop(),
   };
 }
+
+export async function startDevDatabase() {
+  const local = await startLocalPostgres();
+  try {
+    await local.ensureDatabase("taskflow");
+    return local;
+  } catch (err) {
+    await local.stop();
+    throw err;
+  }
+}

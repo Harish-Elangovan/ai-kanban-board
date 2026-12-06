@@ -1,8 +1,7 @@
-import { startLocalPostgres } from "../testing/local-postgres.js";
+import { startDevDatabase } from "../testing/local-postgres.js";
 
 // Runs a local Postgres for development until you press Ctrl+C.
-const local = await startLocalPostgres({ name: "dev", port: 5433 });
-await local.ensureDatabase("taskflow");
+const local = await startDevDatabase();
 console.log(`Local Postgres ready: ${local.url("taskflow")}`);
 
 const stop = async () => {

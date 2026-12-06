@@ -1,0 +1,8 @@
+{
+  "name": "ai-kanban-board",
+  "private": true,
+  "scripts": {
+    "setup": "npm ci --prefix server && npm ci --prefix client",
+    "dev": "npm --prefix server run dev:stack"
+  }
+}
