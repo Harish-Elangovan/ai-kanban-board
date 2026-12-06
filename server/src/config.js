@@ -12,9 +12,11 @@ const schema = z.object({
   JWT_EXPIRES_IN: z.string().default("7d"),
   CLIENT_URL: z.string().default("http://localhost:5173"),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default("gemini-3.5-flash"),
-  // Used when the primary model is overloaded or out of quota; set to "" to disable.
-  GEMINI_FALLBACK_MODEL: z.string().default("gemini-3.1-flash-lite"),
+  GEMINI_MODEL: z.string().default("gemini-3.1-flash-lite"),
+  // Used when the primary model is overloaded, out of quota or too slow; set to "" to disable.
+  GEMINI_FALLBACK_MODEL: z.string().default("gemini-3.5-flash"),
+  // Per-model time limit before giving up (or moving to the fallback model).
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(20000),
   // Optional relay for Gemini calls (e.g. https://<app>.vercel.app/api/gemini) when the host's region is blocked.
   GEMINI_BASE_URL: z.string().url().optional().or(z.literal("")),
 }).superRefine((cfg, ctx) => {

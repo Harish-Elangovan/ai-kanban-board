@@ -5,8 +5,9 @@ import { HttpError } from "../lib/errors.js";
 // A provider turns a prompt into text or schema-constrained JSON.
 // Tests swap in a fake with setAiProvider().
 
-// Overload (5xx) and quota (429) errors are model-specific, so another model may still answer.
-const isTransient = (err) => err?.status === 429 || err?.status >= 500;
+const isTimeout = (err) => err?.name === "AbortError" || err?.name === "TimeoutError";
+// Overload (5xx), quota (429) and timeouts are model-specific, so another model may still answer.
+const isTransient = (err) => err?.status === 429 || err?.status >= 500 || isTimeout(err);
 
 // Tries each model in order, moving on only for transient failures.
 export async function withFallback(models, attempt) {
@@ -17,14 +18,14 @@ export async function withFallback(models, attempt) {
     } catch (err) {
       lastErr = err;
       if (!isTransient(err) || i === models.length - 1) break;
-      console.warn(`AI model ${model} unavailable (${err.status}); falling back to ${models[i + 1]}`);
+      console.warn(`AI model ${model} unavailable (${err.status ?? err.name}); falling back to ${models[i + 1]}`);
     }
   }
   throw lastErr;
 }
 
-function geminiProvider(apiKey, models, baseUrl) {
-  const client = new GoogleGenAI({ apiKey, ...(baseUrl && { httpOptions: { baseUrl } }) });
+function geminiProvider(apiKey, models, { baseUrl, timeout }) {
+  const client = new GoogleGenAI({ apiKey, httpOptions: { timeout, ...(baseUrl && { baseUrl }) } });
   const once = async (model, prompt, extra) => {
     const res = await client.models.generateContent({
       model,
@@ -61,7 +62,7 @@ function getProvider() {
     throw new HttpError(503, "AI features are disabled. Set GEMINI_API_KEY on the server to enable them.");
   }
   const models = [...new Set([config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL].filter(Boolean))];
-  provider = geminiProvider(config.GEMINI_API_KEY, models, config.GEMINI_BASE_URL);
+  provider = geminiProvider(config.GEMINI_API_KEY, models, { baseUrl: config.GEMINI_BASE_URL, timeout: config.GEMINI_TIMEOUT_MS });
   return provider;
 }
 
@@ -69,6 +70,9 @@ function getProvider() {
 export function providerError(err) {
   const status = Number(err?.status) || 0;
   const msg = String(err?.message ?? "");
+  if (isTimeout(err)) {
+    return new HttpError(504, "The AI service took too long to respond. Please try again.");
+  }
   if (/location is not supported/i.test(msg)) {
     return new HttpError(503, "AI is unavailable: Gemini does not serve requests from this server's region.");
   }

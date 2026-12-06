@@ -143,6 +143,10 @@ test("withFallback moves to the next model only on overload or quota errors", as
   assert.deepEqual(tried, ["a"]);
 
   await assert.rejects(ai.withFallback(["a", "b"], async (m) => { throw fail(m === "a" ? 429 : 500); }), { status: 500 });
+
+  const aborted = Object.assign(new Error("This operation was aborted"), { name: "AbortError" });
+  assert.equal(await ai.withFallback(["a", "b"], async (m) => { if (m === "a") throw aborted; return m; }), "b");
+  assert.equal(ai.providerError(aborted).status, 504);
 });
 
 test("AI endpoints are rate limited per user", async () => {
