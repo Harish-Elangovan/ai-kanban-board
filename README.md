@@ -111,6 +111,21 @@ All routes are under `/api` and, except auth and health, need `Authorization: Be
 Realtime (Socket.IO, authenticated with the same JWT): clients emit `board:join` / `board:leave`
 and receive `board:changed`, `board:presence` and `boards:changed`.
 
+## Deployment
+
+The API deploys to Render from [`render.yaml`](render.yaml) (a Render Blueprint): a Node web
+service with root directory `server`, `npm ci --omit=dev`, `npm start` and a `/api/health`
+health check. Render generates `JWT_SECRET`. Enter these values in the Render dashboard; never
+commit them:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Neon **pooled** connection string (host contains `-pooler`, keep `?sslmode=require`) |
+| `CLIENT_URL` | Frontend origin(s), comma-separated (the Vercel URL once deployed) |
+| `GEMINI_API_KEY` | Google Gemini API key (optional; AI routes return 503 without it) |
+
+The API applies migrations on startup. Do not run `db:seed` against the production database.
+
 ## Acknowledgements
 
 Feature set inspired by the

@@ -1,0 +1,29 @@
+# Render Blueprint for the Taskflow API (Express + Socket.IO).
+# Secrets marked `sync: false` are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: taskflow-api
+    runtime: node
+    plan: free
+    # Same AWS region as the Neon project (ap-southeast-1) to keep DB latency low.
+    region: singapore
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Neon pooled connection string (host contains "-pooler"), including ?sslmode=require.
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      # Frontend origin(s), comma-separated. Update once the Vercel URL is known.
+      - key: CLIENT_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
