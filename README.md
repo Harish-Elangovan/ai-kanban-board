@@ -39,6 +39,7 @@ Set `DATABASE_URL` and `JWT_SECRET`. You can generate a secret with
 | `GEMINI_API_KEY` | no | enables AI features; get one at <https://aistudio.google.com/apikey>. Without it the AI endpoints return 503 |
 | `GEMINI_MODEL` | no | default `gemini-3.5-flash` |
 | `GEMINI_FALLBACK_MODEL` | no | used when the primary model is overloaded or out of quota; default `gemini-3.1-flash-lite`, empty disables |
+| `GEMINI_BASE_URL` | no | send Gemini calls through a relay, e.g. `https://<app>.vercel.app/api/gemini` (see [`client/api/gemini.js`](client/api/gemini.js)). Needed when the server's region is blocked by Gemini, as Render Singapore is |
 
 ### Start the full stack
 

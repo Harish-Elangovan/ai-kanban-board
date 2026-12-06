@@ -15,6 +15,8 @@ const schema = z.object({
   GEMINI_MODEL: z.string().default("gemini-3.5-flash"),
   // Used when the primary model is overloaded or out of quota; set to "" to disable.
   GEMINI_FALLBACK_MODEL: z.string().default("gemini-3.1-flash-lite"),
+  // Optional relay for Gemini calls (e.g. https://<app>.vercel.app/api/gemini) when the host's region is blocked.
+  GEMINI_BASE_URL: z.string().url().optional().or(z.literal("")),
 }).superRefine((cfg, ctx) => {
   if (cfg.NODE_ENV !== "production") return;
   let host;
@@ -42,6 +44,7 @@ export function loadConfig(env = process.env) {
   return {
     ...cfg,
     GEMINI_API_KEY: cfg.GEMINI_API_KEY || undefined,
+    GEMINI_BASE_URL: cfg.GEMINI_BASE_URL?.replace(/\/+$/, "") || undefined,
     corsOrigins: cfg.CLIENT_URL.split(",").map((s) => s.trim()).filter(Boolean),
   };
 }

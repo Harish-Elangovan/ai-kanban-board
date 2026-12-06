@@ -27,3 +27,6 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      # Gemini rejects requests from Render Singapore, so AI calls go through the Vercel relay (client/api/gemini.js).
+      - key: GEMINI_BASE_URL
+        value: https://ai-kanban-board-nu.vercel.app/api/gemini

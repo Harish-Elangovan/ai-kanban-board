@@ -23,8 +23,8 @@ export async function withFallback(models, attempt) {
   throw lastErr;
 }
 
-function geminiProvider(apiKey, models) {
-  const client = new GoogleGenAI({ apiKey });
+function geminiProvider(apiKey, models, baseUrl) {
+  const client = new GoogleGenAI({ apiKey, ...(baseUrl && { httpOptions: { baseUrl } }) });
   const once = async (model, prompt, extra) => {
     const res = await client.models.generateContent({
       model,
@@ -61,7 +61,7 @@ function getProvider() {
     throw new HttpError(503, "AI features are disabled. Set GEMINI_API_KEY on the server to enable them.");
   }
   const models = [...new Set([config.GEMINI_MODEL, config.GEMINI_FALLBACK_MODEL].filter(Boolean))];
-  provider = geminiProvider(config.GEMINI_API_KEY, models);
+  provider = geminiProvider(config.GEMINI_API_KEY, models, config.GEMINI_BASE_URL);
   return provider;
 }
 

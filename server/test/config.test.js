@@ -12,6 +12,9 @@ test("loadConfig applies defaults and splits CORS origins", () => {
   assert.equal(cfg.PORT, 5000);
   assert.deepEqual(cfg.corsOrigins, ["http://a.test", "http://b.test"]);
   assert.equal(cfg.GEMINI_API_KEY, undefined);
+  assert.equal(cfg.GEMINI_BASE_URL, undefined);
+  assert.equal(loadConfig({ ...base, GEMINI_BASE_URL: "https://app.test/api/gemini/" }).GEMINI_BASE_URL, "https://app.test/api/gemini");
+  assert.throws(() => loadConfig({ ...base, GEMINI_BASE_URL: "not a url" }), /GEMINI_BASE_URL/);
 });
 
 test("loadConfig rejects a localhost DATABASE_URL only in production", () => {
