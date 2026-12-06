@@ -126,6 +126,12 @@ commit them:
 
 The API applies migrations on startup. Do not run `db:seed` against the production database.
 
+The frontend deploys to Vercel: import the repository with root directory `client` (Vite
+preset, build `npm run build`, output `dist`) and set `VITE_API_URL=https://<api-host>/api`
+and `VITE_SOCKET_URL=https://<api-host>`. These are compiled into the bundle, so redeploy after
+changing them. [`client/vercel.json`](client/vercel.json) rewrites client-side routes to
+`index.html`. Finally, set the API's `CLIENT_URL` to the Vercel origin.
+
 ## Acknowledgements
 
 Feature set inspired by the
