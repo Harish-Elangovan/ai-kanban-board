@@ -62,12 +62,30 @@ After seeding, sign in as `demo@taskflow.dev`, `priya@taskflow.dev` or `sam@task
 (password `demo1234`). Re-running the seed replaces existing demo accounts and their data.
 For a separately hosted API, see `client/.env.example` for the frontend configuration.
 
+### Use Neon Postgres
+
+The repository is linked to a Neon project (`neon.ts`, plus the git-ignored `.neon`).
+`neon init` / `neon env pull` writes the Neon connection strings (`DATABASE_URL`,
+`DATABASE_URL_UNPOOLED`) to the git-ignored root `.env.local`. To run against Neon instead of
+the embedded database:
+
+```sh
+npm run db:migrate:neon   # optional: the API also migrates on startup
+npm run dev:neon
+```
+
+Both load `.env.local` with Node's `--env-file`. Its values take precedence over
+`server/.env`, which still provides `JWT_SECRET` and `GEMINI_API_KEY`. `npm run dev` keeps
+using the local embedded database. Avoid `db:seed` on a shared Neon branch: it creates
+accounts with a public demo password.
+
 ## Scripts
 
 | Where | Command | Purpose |
 | --- | --- | --- |
 | root | `npm run setup` | Install client and server dependencies |
 | root | `npm run dev` | Start the full development stack |
+| root | `npm run dev:neon` / `db:migrate:neon` | Same stack / migrations against Neon (`.env.local`) |
 | client | `npm run dev` / `build` | Dev server / production build |
 | client | `npm test` | Unit tests (Vitest) |
 | server | `npm run dev` / `start` | API with file watching / production start |

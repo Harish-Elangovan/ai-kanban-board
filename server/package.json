@@ -10,10 +10,12 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "dev:stack": "node scripts/dev.js",
+    "dev:stack:neon": "node --env-file=../.env.local scripts/dev.js",
     "start": "node src/index.js",
     "lint": "eslint .",
     "db:local": "node scripts/local-db.js",
     "db:migrate": "node src/db/migrate.js",
+    "db:migrate:neon": "node --env-file=../.env.local src/db/migrate.js",
     "db:seed": "node scripts/seed.js",
     "test": "node --test --test-concurrency=1"
   },

@@ -3,6 +3,12 @@
   "private": true,
   "scripts": {
     "setup": "npm ci --prefix server && npm ci --prefix client",
-    "dev": "npm --prefix server run dev:stack"
+    "dev": "npm --prefix server run dev:stack",
+    "dev:neon": "npm --prefix server run dev:stack:neon",
+    "db:migrate:neon": "npm --prefix server run db:migrate:neon"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20"
   }
 }
